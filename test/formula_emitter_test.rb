@@ -22,7 +22,8 @@ class FormulaEmitterTest < Minitest::Test
   # 訳した ruby を、属性を持つオブジェクト上で評価する（4.7）
   def evaluate(src, **attrs)
     code = ruby(src)
-    obj = Struct.new(*attrs.keys).new(*attrs.values)
+    # メンバーなしの Struct.new は Ruby 3.2 では ArgumentError になる
+    obj = attrs.empty? ? Object.new : Struct.new(*attrs.keys).new(*attrs.values)
     obj.instance_eval(code)
   end
 
