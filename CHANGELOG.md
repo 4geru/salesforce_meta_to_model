@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0
+
+最初のバージョン。
+
+- `meta2model generate <入力ディレクトリ> [--out DIR] [--namespace NAME] [--only A,B]`
+- SFDX ソース形式の項目・入力規則・数式項目を読み、ActiveModel 形式の `.rb` を生成する
+- 項目は `attribute`、必須・文字数・制限つき選択リスト・Email / Url は `validates` に変換する
+- 入力規則は `validate` とメソッド、数式項目はメソッドに変換する
+- 数式は演算子と 20 個の関数だけ Ruby に訳し、訳せない式は元の数式をコメントに残して TODO にする

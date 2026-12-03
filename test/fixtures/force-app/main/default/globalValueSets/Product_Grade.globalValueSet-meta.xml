@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GlobalValueSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customValue>
+        <fullName>gold</fullName>
+        <default>false</default>
+        <label>ゴールド</label>
+    </customValue>
+    <customValue>
+        <fullName>silver</fullName>
+        <default>false</default>
+        <label>シルバー</label>
+    </customValue>
+    <customValue>
+        <fullName>bronze</fullName>
+        <default>false</default>
+        <label>ブロンズ</label>
+    </customValue>
+    <masterLabel>Product Grade</masterLabel>
+    <sorted>false</sorted>
+</GlobalValueSet>

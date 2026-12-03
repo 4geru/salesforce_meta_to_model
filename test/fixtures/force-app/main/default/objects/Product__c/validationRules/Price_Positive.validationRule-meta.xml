@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Price_Positive</fullName>
+    <active>true</active>
+    <description>価格は 0 以上</description>
+    <errorConditionFormula>Price__c &lt; 0</errorConditionFormula>
+    <errorDisplayField>Price__c</errorDisplayField>
+    <errorMessage>価格は 0 以上で入力してください</errorMessage>
+</ValidationRule>

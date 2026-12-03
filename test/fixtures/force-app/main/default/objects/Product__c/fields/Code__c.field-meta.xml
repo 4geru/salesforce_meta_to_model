@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Code__c</fullName>
+    <label>商品コード</label>
+    <length>80</length>
+    <required>true</required>
+    <unique>true</unique>
+    <description>社内で使う商品コード</description>
+    <type>Text</type>
+</CustomField>

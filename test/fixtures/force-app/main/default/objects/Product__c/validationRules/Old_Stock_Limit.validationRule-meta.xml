@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Old_Stock_Limit</fullName>
+    <active>false</active>
+    <description>在庫の上限（廃止）</description>
+    <errorConditionFormula>Stock__c &gt; 9999</errorConditionFormula>
+    <errorDisplayField>Stock__c</errorDisplayField>
+    <errorMessage>在庫数は 9999 以下にしてください</errorMessage>
+</ValidationRule>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Release_Requires_Active</fullName>
+    <active>true</active>
+    <description>発売日を入れるなら販売中にする</description>
+    <errorConditionFormula>AND(NOT(ISBLANK(Release_Date__c)), Is_Active__c = FALSE)</errorConditionFormula>
+    <errorMessage>発売日を入れる場合は販売中にしてください</errorMessage>
+</ValidationRule>

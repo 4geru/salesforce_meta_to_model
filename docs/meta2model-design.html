@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>meta2model 設計書</title>
+<meta name="artifact-url" content="https://claude.ai/artifact/NZg6udQ2GA6JsADV6WkCA8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* レイアウト: 1 カラムの読み物。左 = Salesforce（青）、右 = Rails（ルビー色）の対比を全体で通す */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #1c2330;
+  --muted: #5d6676;
+  --line: #d9dde5;
+  --sf: #0b63c4;        /* Salesforce 側 */
+  --sf-soft: #e6f0fb;
+  --rb: #b0203a;        /* Rails / Ruby 側 */
+  --rb-soft: #fbe9ec;
+  --code-bg: #f0f2f6;
+  --warn: #8a5a00;
+  --warn-soft: #fff4d9;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #14171d; --surface: #1c2029; --ink: #e7eaf0; --muted: #a0a8b6; --line: #333a47;
+    --sf: #6fb0ff; --sf-soft: #17293f; --rb: #ff8296; --rb-soft: #3a1a22;
+    --code-bg: #232833; --warn: #f2c14e; --warn-soft: #3a2f12;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14171d; --surface: #1c2029; --ink: #e7eaf0; --muted: #a0a8b6; --line: #333a47;
+  --sf: #6fb0ff; --sf-soft: #17293f; --rb: #ff8296; --rb-soft: #3a1a22;
+  --code-bg: #232833; --warn: #f2c14e; --warn-soft: #3a2f12;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.8;
+}
+main { max-width: 920px; margin: 0 auto; padding: 40px 20px 80px; display: flex; flex-direction: column; gap: 48px; }
+header { display: flex; flex-direction: column; gap: 12px; }
+h1 { font-size: 30px; line-height: 1.3; margin: 0; text-wrap: balance; }
+h2 { font-size: 21px; line-height: 1.4; margin: 0 0 4px; padding-bottom: 8px; border-bottom: 2px solid var(--line); text-wrap: balance; }
+h3 { font-size: 16px; margin: 0; }
+p { margin: 0; max-width: 42em; }
+section { display: flex; flex-direction: column; gap: 16px; }
+a { color: var(--sf); }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+.pill { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.pill.wait { background: var(--warn-soft); color: var(--warn); border-color: transparent; font-weight: 700; }
+.lead { font-size: 18px; }
+code, pre { font-family: var(--font-mono); font-size: 13px; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { margin: 0; padding: 14px 16px; background: var(--code-bg); border-radius: 8px; overflow-x: auto; line-height: 1.65; }
+pre code { background: none; padding: 0; }
+.cmd { border-left: 4px solid var(--rb); }
+.c { color: var(--muted); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pair > div { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.side { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 6px; align-self: flex-start; }
+.side.sf { background: var(--sf-soft); color: var(--sf); }
+.side.rb { background: var(--rb-soft); color: var(--rb); }
+.pair pre { flex: 1; }
+.pair .from pre { border-top: 3px solid var(--sf); }
+.pair .to pre { border-top: 3px solid var(--rb); }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+figure svg { display: block; min-width: 720px; width: 100%; height: auto; font-family: var(--font-body); }
+figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+th { font-size: 13px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+th.sf { color: var(--sf); } th.rb { color: var(--rb); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid2 > * { min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.note { background: var(--warn-soft); border-radius: 8px; padding: 12px 16px; font-size: 14px; }
+.note strong { color: var(--warn); }
+ul { margin: 0; padding-left: 1.3em; }
+li { max-width: 42em; }
+@media (max-width: 700px) {
+  .pair, .grid2 { grid-template-columns: 1fr; }
+  h1 { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="meta">
+    <span class="pill">実装済み（テスト 419 件）</span>
+    <span class="pill">gem: salesforce_meta_to_model</span>
+    <span class="pill">コマンド: meta2model</span>
+  </div>
+  <h1>meta2model 設計書</h1>
+  <p class="lead">Salesforce のメタデータ（SFDX の XML）を読み、Rails エンジニアが読み慣れた model の形に書き出す gem です。生成された <code>.rb</code> を読めば、オブジェクトの項目・制約・計算式がわかります。</p>
+  <pre class="cmd"><code>$ meta2model generate force-app/ --out app/models/salesforce</code></pre>
+</header>
+
+<section>
+  <h2>何が何になるか</h2>
+  <p>項目は <code>attribute</code>、項目の制約は <code>validates</code>、入力規則は <code>validate</code> とメソッド、数式項目はメソッドになります。元の API 参照名とラベルはコメントに残します。</p>
+  <div class="pair">
+    <div class="from">
+      <span class="side sf">Salesforce の XML（入力）</span>
+<pre><code><span class="c">&lt;!-- fields/Title__c.field-meta.xml --&gt;</span>
+&lt;fullName&gt;Title__c&lt;/fullName&gt;
+&lt;label&gt;タイトル&lt;/label&gt;
+&lt;type&gt;Text&lt;/type&gt;
+&lt;length&gt;255&lt;/length&gt;
+&lt;required&gt;true&lt;/required&gt;
+
+<span class="c">&lt;!-- fields/View_Count__c.field-meta.xml --&gt;</span>
+&lt;fullName&gt;View_Count__c&lt;/fullName&gt;
+&lt;label&gt;閲覧数&lt;/label&gt;
+&lt;type&gt;Number&lt;/type&gt;
+&lt;scale&gt;0&lt;/scale&gt;
+
+<span class="c">&lt;!-- validationRules/View_Count_Positive --&gt;</span>
+&lt;active&gt;true&lt;/active&gt;
+&lt;errorConditionFormula&gt;
+  View_Count__c &amp;lt; 0
+&lt;/errorConditionFormula&gt;
+&lt;errorDisplayField&gt;View_Count__c&lt;/errorDisplayField&gt;
+&lt;errorMessage&gt;閲覧数は 0 以上です&lt;/errorMessage&gt;
+
+<span class="c">&lt;!-- fields/Article_Link__c.field-meta.xml --&gt;</span>
+&lt;fullName&gt;Article_Link__c&lt;/fullName&gt;
+&lt;label&gt;記事リンク&lt;/label&gt;
+&lt;type&gt;Text&lt;/type&gt;
+&lt;formula&gt;
+  HYPERLINK(URL__c, "記事を開く", "_blank")
+&lt;/formula&gt;</code></pre>
+    </div>
+    <div class="to">
+      <span class="side rb">生成される model（出力）</span>
+<pre><code><span class="c"># Salesforce オブジェクト: Article__c（記事）</span>
+module Salesforce
+  class Article
+    include ActiveModel::Model
+    include ActiveModel::Attributes
+
+    <span class="c"># == 項目 ==</span>
+    attribute :title, :string       <span class="c"># Title__c（タイトル）</span>
+    attribute :view_count, :integer <span class="c"># View_Count__c（閲覧数）</span>
+
+    <span class="c"># == 制約 ==</span>
+    validates :title, presence: true,
+                      length: { maximum: 255 }
+
+    <span class="c"># == 入力規則 ==</span>
+    <span class="c"># View_Count_Positive</span>
+    <span class="c">#   View_Count__c &lt; 0</span>
+    validate :view_count_positive
+
+    def view_count_positive
+      return if view_count.nil?
+      errors.add(:view_count, "閲覧数は 0 以上です") if view_count &lt; 0
+    end
+
+    <span class="c"># == 数式項目 ==</span>
+    <span class="c"># Article_Link__c（記事リンク）: Text</span>
+    <span class="c">#   HYPERLINK(URL__c, "記事を開く", "_blank")</span>
+    def article_link
+      url
+    end
+  end
+end</code></pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>変換の流れ</h2>
+  <p>処理は 4 段階です。XML の形を知っているのは 1 段目だけ、Ruby の書き方を知っているのは 3・4 段目だけに分けます。</p>
+  <figure>
+    <svg viewBox="0 0 880 250" role="img" aria-label="XML を読む、中身を整理する、数式を訳す、rb を書くの 4 段階で、閲覧数の項目が attribute の行になるまでの流れ">
+      <defs>
+        <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+      </defs>
+      <g fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="10" y="40" width="180" height="70" rx="8" stroke="var(--sf)" stroke-width="2.5"/>
+        <rect x="240" y="40" width="180" height="70" rx="8"/>
+        <rect x="470" y="40" width="180" height="70" rx="8"/>
+        <rect x="700" y="40" width="170" height="70" rx="8" stroke="var(--rb)" stroke-width="2.5"/>
+        <line x1="190" y1="75" x2="238" y2="75" marker-end="url(#arw)"/>
+        <line x1="420" y1="75" x2="468" y2="75" marker-end="url(#arw)"/>
+        <line x1="650" y1="75" x2="698" y2="75" marker-end="url(#arw)"/>
+      </g>
+      <g fill="currentColor" text-anchor="middle" font-size="15" font-weight="700">
+        <text x="100" y="70">1. XML を読む</text>
+        <text x="330" y="70">2. 中身を整理する</text>
+        <text x="560" y="70">3. 数式を訳す</text>
+        <text x="785" y="70">4. .rb を書く</text>
+      </g>
+      <g fill="currentColor" text-anchor="middle" font-size="12" opacity="0.75">
+        <text x="100" y="92">objects/ 配下を探す</text>
+        <text x="330" y="92">名前順に並べる</text>
+        <text x="560" y="92">訳せなければ TODO</text>
+        <text x="785" y="92">1 オブジェクト 1 ファイル</text>
+        <text x="100" y="28" fill="var(--sf)" opacity="1" font-weight="700">Salesforce 側</text>
+        <text x="785" y="28" fill="var(--rb)" opacity="1" font-weight="700">Rails 側</text>
+      </g>
+      <g stroke="currentColor" stroke-dasharray="3 4" opacity="0.4">
+        <line x1="100" y1="110" x2="100" y2="150"/><line x1="330" y1="110" x2="330" y2="150"/>
+        <line x1="560" y1="110" x2="560" y2="150"/><line x1="785" y1="110" x2="785" y2="150"/>
+      </g>
+      <g fill="currentColor" text-anchor="middle" font-size="12">
+        <text x="440" y="145" opacity="0.6">例: 閲覧数の項目と入力規則がたどる道</text>
+        <text x="100" y="175">View_Count__c</text>
+        <text x="100" y="195">Number / scale 0</text>
+        <text x="330" y="175">名前: view_count</text>
+        <text x="330" y="195">型: 整数</text>
+        <text x="560" y="175">View_Count__c &lt; 0</text>
+        <text x="560" y="195">→ view_count &lt; 0</text>
+        <text x="785" y="175">attribute :view_count,</text>
+        <text x="785" y="195">:integer</text>
+        <text x="785" y="220">validate :view_count_positive</text>
+      </g>
+    </svg>
+    <figcaption>1 つの項目が 4 段階を通って <code>attribute</code> と <code>validate</code> の行になるまで。数式を持たない項目は 3 段目を素通りします。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>項目の型と制約の対応</h2>
+  <div class="grid2">
+    <div class="tablewrap">
+      <table>
+        <tr><th class="sf">Salesforce の型</th><th class="rb">attribute</th></tr>
+        <tr><td>Text / TextArea / LongTextArea / Html / Email / Phone / Url / Picklist / AutoNumber</td><td><code>:string</code></td></tr>
+        <tr><td>Number（小数桁 0）</td><td><code>:integer</code></td></tr>
+        <tr><td>Number（小数桁あり）/ Currency / Percent</td><td><code>:decimal</code></td></tr>
+        <tr><td>Checkbox</td><td><code>:boolean</code></td></tr>
+        <tr><td>Date / DateTime / Time</td><td><code>:date</code> / <code>:datetime</code> / <code>:time</code></td></tr>
+        <tr><td>MultiselectPicklist</td><td>型なし、既定値 <code>[]</code></td></tr>
+        <tr><td>Lookup / MasterDetail</td><td><code>:string</code>（<code>author_id</code>）</td></tr>
+        <tr><td>表にない型</td><td><code>:string</code> + 元の型名をコメント</td></tr>
+      </table>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <tr><th class="sf">項目の設定</th><th class="rb">validates</th></tr>
+        <tr><td>必須 / MasterDetail</td><td><code>presence: true</code></td></tr>
+        <tr><td>文字数</td><td><code>length: { maximum: n }</code></td></tr>
+        <tr><td>制限つき選択リスト</td><td><code>inclusion: { in: [...] }</code></td></tr>
+        <tr><td>制限なしの選択リスト</td><td>選択値をコメントに並べる</td></tr>
+        <tr><td>数値の桁数</td><td><code>numericality</code> + 桁数のコメント</td></tr>
+        <tr><td>Email / Url</td><td><code>format:</code></td></tr>
+        <tr><td>ユニーク</td><td>コメントのみ（ActiveModel 単体では検証できない）</td></tr>
+        <tr><td>既定値（リテラル）</td><td><code>default:</code></td></tr>
+      </table>
+    </div>
+  </div>
+  <h3>名前の付け方</h3>
+  <div class="tablewrap">
+    <table>
+      <tr><th class="sf">API 参照名</th><th class="rb">Ruby での名前</th><th>規則</th></tr>
+      <tr><td><code>Article_Tag__c</code></td><td><code>ArticleTag</code> / <code>article_tag.rb</code></td><td>接尾辞 <code>__c</code> <code>__mdt</code> を外す</td></tr>
+      <tr><td><code>LINE_Settings__mdt</code></td><td><code>LineSettings</code></td><td>全部大文字の語は先頭だけ大文字</td></tr>
+      <tr><td><code>AnnualRevenue</code></td><td><code>annual_revenue</code></td><td>キャメルケースも語に分ける</td></tr>
+      <tr><td><code>Author__c</code>（参照項目）</td><td><code>author_id</code></td><td>参照項目は <code>_id</code> を付ける</td></tr>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>数式を Ruby に訳す</h2>
+  <p>入力規則と数式項目は同じ変換器を使います。よく使う演算子と 20 個の関数だけを訳し、それ以外は無理に訳しません。</p>
+  <div class="tablewrap">
+    <table>
+      <tr><th class="sf">数式</th><th class="rb">Ruby</th></tr>
+      <tr><td><code>=</code> / <code>&lt;&gt;</code> / <code>^</code></td><td><code>==</code> / <code>!=</code> / <code>**</code></td></tr>
+      <tr><td><code>a &amp; b</code></td><td><code>a.to_s + b.to_s</code></td></tr>
+      <tr><td><code>AND(a, b)</code> / <code>OR(a, b)</code> / <code>NOT(a)</code></td><td><code>(a &amp;&amp; b)</code> / <code>(a || b)</code> / <code>!a</code></td></tr>
+      <tr><td><code>IF(c, a, b)</code></td><td><code>(c ? a : b)</code></td></tr>
+      <tr><td><code>CASE(x, v1, r1, ..., else)</code></td><td><code>case x when v1 then r1 ... else ... end</code></td></tr>
+      <tr><td><code>ISBLANK(x)</code> / <code>ISNULL(x)</code></td><td><code>x.blank?</code></td></tr>
+      <tr><td><code>BLANKVALUE(x, y)</code></td><td><code>x.presence || y</code></td></tr>
+      <tr><td><code>ISPICKVAL(x, "v")</code></td><td><code>x == "v"</code></td></tr>
+      <tr><td><code>TEXT(x)</code> / <code>LEN(x)</code></td><td><code>x.to_s</code> / <code>x.to_s.length</code></td></tr>
+      <tr><td><code>CONTAINS(a, b)</code> / <code>BEGINS(a, b)</code></td><td><code>a.to_s.include?(b)</code> / <code>a.to_s.start_with?(b)</code></td></tr>
+      <tr><td><code>ABS</code> / <code>ROUND</code> / <code>MIN</code> / <code>MAX</code></td><td><code>.abs</code> / <code>.round(n)</code> / <code>[..].min</code> / <code>[..].max</code></td></tr>
+      <tr><td><code>TODAY()</code> / <code>NOW()</code></td><td><code>Date.current</code> / <code>Time.current</code></td></tr>
+      <tr><td><code>HYPERLINK(url, label, target)</code></td><td><code>url</code>（表示文字はコメントへ）</td></tr>
+    </table>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>訳せない数式はコメントで残す</h3>
+      <p>表にない関数、親をたどる参照（<code>Account.Name</code>）、<code>$User</code> などのグローバル変数、構文エラーが対象です。生成は止めません。</p>
+<pre><code><span class="c"># ValidationRule: Owner_Check</span>
+<span class="c">#   （未対応の要素: $User.Id）</span>
+<span class="c">#   OwnerId &lt;&gt; $User.Id</span>
+<span class="c"># TODO: 手で移植する</span></code></pre>
+    </div>
+    <div class="card">
+      <h3>nil で落ちないようにする</h3>
+      <p><code>new</code> した直後は全属性が nil です。算術や大小比較に使う項目が nil なら、メソッドの先頭で戻ります。</p>
+<pre><code>def view_count_positive
+  return if view_count.nil?
+  errors.add(...) if view_count &lt; 0
+end</code></pre>
+    </div>
+  </div>
+  <div class="note"><strong>Salesforce と挙動が違う点:</strong> Salesforce の「空白を 0 として扱う」設定とは一致しません。メソッドのコメントにその旨を 1 行書きます。<code>Name</code> のように XML に定義が無い標準項目を数式が参照している場合は、型なしの <code>attribute</code> を補います。</div>
+</section>
+
+<section>
+  <h2>コマンド</h2>
+<pre class="cmd"><code>meta2model generate &lt;入力ディレクトリ&gt; [--out DIR] [--namespace NAME] [--only A,B]
+meta2model --version
+meta2model --help</code></pre>
+  <div class="tablewrap">
+    <table>
+      <tr><th>オプション</th><th>働き</th></tr>
+      <tr><td><code>--out DIR</code></td><td>出力先。省略すると標準出力に書き出す</td></tr>
+      <tr><td><code>--namespace NAME</code></td><td>クラスを置く名前空間。既定は <code>Salesforce</code></td></tr>
+      <tr><td><code>--only A,B</code></td><td>指定したオブジェクトだけ生成する</td></tr>
+    </table>
+  </div>
+  <p>終わると、オブジェクトごとの件数と訳せなかった数式の件数を標準エラーに出します。訳せない数式があっても終了コードは 0 です。入力ディレクトリが無い、オブジェクトが 0 件、引数の誤りのときだけ 1 で終わります。</p>
+<pre><code>Article        項目 12  入力規則 1  数式 1（未変換 0）
+Author         項目  6  入力規則 0  数式 1（未変換 0）
+合計 15 オブジェクト / 未変換の数式 0 件</code></pre>
+</section>
+
+<section>
+  <h2>gem の中身</h2>
+  <div class="grid2">
+<pre><code>salesforce_meta_to_model/
+├── salesforce_meta_to_model.gemspec
+├── exe/meta2model
+├── lib/salesforce_meta_to_model/
+│   ├── cli.rb          <span class="c"># 引数を受けてつなぐ</span>
+│   ├── loader.rb       <span class="c"># 1. XML を読む</span>
+│   ├── definitions.rb  <span class="c"># 2. 整理した中身</span>
+│   ├── naming.rb       <span class="c">#    名前の変換</span>
+│   ├── type_map.rb     <span class="c">#    型と制約の対応表</span>
+│   ├── formula/        <span class="c"># 3. 数式を訳す</span>
+│   └── renderer.rb     <span class="c"># 4. .rb を書く</span>
+└── test/
+    ├── fixtures/       <span class="c"># 自作の XML</span>
+    └── expected/       <span class="c"># 期待する .rb</span></code></pre>
+    <div class="tablewrap">
+      <table>
+        <tr><th>項目</th><th>選択</th></tr>
+        <tr><td>Ruby</td><td>3.1 以上</td></tr>
+        <tr><td>XML</td><td>rexml</td></tr>
+        <tr><td>CLI</td><td>標準の OptionParser</td></tr>
+        <tr><td>数式の解析</td><td>自作のパーサー</td></tr>
+        <tr><td>テスト</td><td>minitest</td></tr>
+        <tr><td>実行時の依存</td><td>rexml のみ</td></tr>
+      </table>
+    </div>
+  </div>
+  <p>activemodel は gem 自体には要りません。生成された model を読み込む側と、テストでだけ使います。</p>
+</section>
+
+<section>
+  <h2>テスト</h2>
+  <div class="tablewrap">
+    <table>
+      <tr><th>種類</th><th>確かめること</th></tr>
+      <tr><td>名前</td><td>対応表の全パターンと、名前がぶつかった場合</td></tr>
+      <tr><td>読み込み</td><td>自作の XML から中身が期待どおりに組めるか</td></tr>
+      <tr><td>数式</td><td>対応表の各行、演算子の優先順位、訳せない 3 種類</td></tr>
+      <tr><td>書き出し</td><td>期待する <code>.rb</code> と完全一致。2 回生成して同じ内容</td></tr>
+      <tr><td>結合</td><td>生成物が <code>ruby -c</code> を通り、<code>new.valid?</code> が例外を出さない</td></tr>
+      <tr><td>実データ</td><td>実データの全オブジェクトを生成できる</td></tr>
+    </table>
+  </div>
+  <p>手元の実データには入力規則が 1 件も無いので、入力規則のテストは自作の XML で行います。</p>
+</section>
+
+<section>
+  <h2>初版でやらないこと</h2>
+  <ul>
+    <li>org への接続（describe API）。入力は手元の XML だけです</li>
+    <li>DB マイグレーションの生成と、Salesforce へのデータ読み書き</li>
+    <li>フロー・トリガー・Apex の変換</li>
+    <li>rails generator。<code>--out app/models/salesforce</code> で同じことができます</li>
+    <li>RubyGems への公開。<code>gem build</code> が通るところまでです</li>
+  </ul>
+  <p>生成物は読み物です。生成した model が Salesforce と同じ動作をすることは保証しません。</p>
+</section>
+
+</main>
+</body>
+</html>
