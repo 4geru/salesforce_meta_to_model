@@ -17,7 +17,7 @@ Reads Salesforce metadata (SFDX source format) and writes it out as Rails-style 
 | 入力規則 | `validate` とメソッド |
 | 数式項目 | 属性名と同じ名前のメソッド |
 
-生成される model の例（抜粋）:
+生成される model の例（抜粋。`--lang ja` で出力したもの）:
 
 ```ruby
 # Salesforce オブジェクト: Product__c（商品）
@@ -77,7 +77,7 @@ bundle install
 ## 使い方
 
 ```bash
-bundle exec exe/meta2model generate <入力ディレクトリ> [--out DIR] [--namespace NAME] [--only A,B]
+bundle exec exe/meta2model generate <入力ディレクトリ> [--out DIR] [--namespace NAME] [--only A,B] [--lang LANG]
 
 # 例: SFDX プロジェクトの force-app から app/models/salesforce に生成する
 bundle exec exe/meta2model generate force-app --out app/models/salesforce
@@ -88,6 +88,7 @@ bundle exec exe/meta2model generate force-app --out app/models/salesforce
 | `--out DIR` | 出力先。省略すると標準出力に書き出す |
 | `--namespace NAME` | クラスを置く名前空間。既定は `Salesforce`。空文字で名前空間なし |
 | `--only A,B` | 指定したオブジェクトだけ生成する |
+| `--lang LANG` | コメントとメッセージの言語。`en`（既定）か `ja`（日本語）。短い形は `-l` |
 
 入力ディレクトリの下にある `objects/<オブジェクト名>/` を探し、`*.object-meta.xml` / `*.field-meta.xml` / `*.validationRule-meta.xml` を読みます。org への接続は不要です。
 
@@ -105,7 +106,6 @@ bundle exec exe/meta2model generate force-app --out app/models/salesforce
 - 生成物は読み物です。生成した model が Salesforce と同じ動作をすることは保証しません
 - 入力は SFDX ソース形式だけです。MDAPI 形式（1 ファイルにまとまった `.object`）と org の describe API には対応していません
 - DB マイグレーションの生成、Salesforce へのデータ読み書き、フロー・トリガー・Apex の変換はしません
-- 生成されるコメントと CLI のメッセージは、いまは日本語だけです
 - `attribute :x, :integer` は代入時に 1.5 を 1 に変換するので、小数を代入しても `only_integer` のエラーにはなりません（ActiveModel の仕様）
 
 変換の規則の一覧は [docs/conversion-rules.md](docs/conversion-rules.md)、受け入れ基準は [docs/requirements.md](docs/requirements.md) にあります。
@@ -125,7 +125,7 @@ bundle exec rake test
 - Validation rules become `validate` methods; formula fields become instance methods.
 - Formulas are translated only when they use the supported operators and 20 functions listed above. Anything else is kept as a comment with a `TODO`, and generation continues.
 - Requires Ruby 3.2+. The generated models need ActiveModel 8.
-- Generated comments and CLI messages are currently Japanese only.
+- Generated comments and CLI messages are in English by default. Pass `--lang ja` for Japanese.
 
 ```bash
 bundle exec exe/meta2model generate force-app --out app/models/salesforce

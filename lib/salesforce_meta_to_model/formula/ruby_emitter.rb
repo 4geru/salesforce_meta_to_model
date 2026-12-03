@@ -53,7 +53,7 @@ module SalesforceMetaToModel
             if arity.nil?
               reasons << node.name
             elsif !arity.cover?(node.args.length) || (node.name == "CASE" && node.args.length.odd?)
-              reasons << "#{node.name} の引数の数"
+              reasons << Messages.t(:reason_arg_count, name: node.name)
             end
           end
         end
@@ -102,7 +102,7 @@ module SalesforceMetaToModel
         when Unary then emit_unary(node)
         when Binary then emit_binary(node)
         when Call then emit_call(node, top)
-        else raise ArgumentError, "未知のノード: #{node.class}"
+        else raise ArgumentError, Messages.t(:unknown_node, name: node.class)
         end
       end
 
@@ -219,7 +219,7 @@ module SalesforceMetaToModel
 
       # URL の式だけを残し、表示文字は notes に残す
       def emit_hyperlink(args, top)
-        @notes << "表示文字: #{emit(args[1]).code}"
+        @notes << Messages.t(:note_link_text, text: emit(args[1]).code)
         emit(args[0], top: top)
       end
 

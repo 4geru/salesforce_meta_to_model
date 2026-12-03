@@ -6,6 +6,7 @@ module SalesforceMetaToModel
   class Error < StandardError; end
 end
 
+require_relative "salesforce_meta_to_model/messages"
 require_relative "salesforce_meta_to_model/definitions"
 require_relative "salesforce_meta_to_model/naming"
 require_relative "salesforce_meta_to_model/type_map"
