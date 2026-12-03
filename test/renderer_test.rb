@@ -4,6 +4,14 @@ require "test_helper"
 require "salesforce_meta_to_model/renderer"
 
 class RendererTest < Minitest::Test
+
+  def setup
+    SalesforceMetaToModel::Messages.lang = "ja"
+  end
+
+  def teardown
+    SalesforceMetaToModel::Messages.lang = SalesforceMetaToModel::Messages::DEFAULT
+  end
   S = SalesforceMetaToModel
   R = S::Renderer
 
@@ -476,9 +484,11 @@ class RendererTest < Minitest::Test
   end
 
   def test_R8_1_fixture_output_matches_expected_files
-    { "Product__c" => "product.rb", "Order_Item__c" => "order_item.rb", "Account" => "account.rb" }.each do |api, file|
-      expected = File.read(File.join(EXPECTED_DIR, file))
-      assert_equal expected, render(fixture_objects.fetch(api)).source, api
+    %w[ja en].each do |lang|
+      { "Product__c" => "product.rb", "Order_Item__c" => "order_item.rb", "Account" => "account.rb" }.each do |api, file|
+        expected = File.read(File.join(EXPECTED_DIR, lang, file))
+        assert_equal expected, render(fixture_objects.fetch(api), lang: lang).source, "#{lang}/#{api}"
+      end
     end
   end
 
@@ -495,10 +505,10 @@ class RendererTest < Minitest::Test
   end
 
   def test_R8_1_expected_files_are_valid_ruby
-    Dir[File.join(EXPECTED_DIR, "*.rb")].each do |path|
+    Dir[File.join(EXPECTED_DIR, "*", "*.rb")].each do |path|
       RubyVM::InstructionSequence.compile(File.read(path), path)
     end
-    assert_equal 3, Dir[File.join(EXPECTED_DIR, "*.rb")].size
+    assert_equal 6, Dir[File.join(EXPECTED_DIR, "*", "*.rb")].size
   end
 
   # ---- 生成物を実際に動かす ----

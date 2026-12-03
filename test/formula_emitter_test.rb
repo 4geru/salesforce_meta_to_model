@@ -6,6 +6,14 @@ require "active_support"
 require "active_support/core_ext"
 
 class FormulaEmitterTest < Minitest::Test
+
+  def setup
+    SalesforceMetaToModel::Messages.lang = "ja"
+  end
+
+  def teardown
+    SalesforceMetaToModel::Messages.lang = SalesforceMetaToModel::Messages::DEFAULT
+  end
   F = SalesforceMetaToModel::Formula
 
   def translate(src, **opts)

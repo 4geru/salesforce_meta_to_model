@@ -6,6 +6,14 @@ require "active_model"
 require "uri"
 
 class TypeMapTest < Minitest::Test
+
+  def setup
+    SalesforceMetaToModel::Messages.lang = "ja"
+  end
+
+  def teardown
+    SalesforceMetaToModel::Messages.lang = SalesforceMetaToModel::Messages::DEFAULT
+  end
   TM = SalesforceMetaToModel::TypeMap
   FD = SalesforceMetaToModel::FieldDef
 

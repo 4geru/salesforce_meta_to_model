@@ -16,17 +16,17 @@ module SalesforceMetaToModel
       end
 
       def initialize(source)
-        raise SyntaxError, "数式が nil です" if source.nil?
+        raise SyntaxError, Messages.t(:parse_nil) if source.nil?
 
         @tokens = Lexer.new(source).tokens
         @i = 0
       end
 
       def parse
-        raise SyntaxError, "数式が空です" if peek.type == :eof
+        raise SyntaxError, Messages.t(:parse_empty) if peek.type == :eof
 
         node = binary(0)
-        error("余分なトークン") unless peek.type == :eof
+        error(:parse_extra_token) unless peek.type == :eof
         node
       end
 
@@ -42,10 +42,10 @@ module SalesforceMetaToModel
         tok
       end
 
-      def error(msg)
+      def error(key)
         tok = peek
-        shown = tok.type == :eof ? "式の末尾" : tok.value.inspect
-        raise SyntaxError, "#{msg}: #{shown} (位置 #{tok.pos})"
+        shown = tok.type == :eof ? Messages.t(:parse_end_of_expr) : tok.value.inspect
+        raise SyntaxError, Messages.t(:parse_error_at, message: Messages.t(key), shown: shown, pos: tok.pos)
       end
 
       def op?(ops)
@@ -80,11 +80,11 @@ module SalesforceMetaToModel
         when :lparen
           advance
           node = binary(0)
-          error("閉じ括弧がありません") unless peek.type == :rparen
+          error(:parse_missing_rparen) unless peek.type == :rparen
           advance
           node
         else
-          error("式が必要です")
+          error(:parse_expected_expr)
         end
       end
 
@@ -111,7 +111,7 @@ module SalesforceMetaToModel
             advance
           end
         end
-        error("閉じ括弧がありません") unless peek.type == :rparen
+        error(:parse_missing_rparen) unless peek.type == :rparen
         advance
         Nodes::Call.new(name, args)
       end

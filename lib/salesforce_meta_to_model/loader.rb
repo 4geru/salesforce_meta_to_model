@@ -2,6 +2,7 @@
 
 require "rexml/document"
 require "salesforce_meta_to_model/definitions"
+require "salesforce_meta_to_model/messages"
 
 module SalesforceMetaToModel
   # SFDX ソース形式の XML を読み、ObjectDef の配列にする。
@@ -9,13 +10,13 @@ module SalesforceMetaToModel
     module_function
 
     def load(input_dir, only: nil)
-      raise Error, "入力ディレクトリが見つかりません: #{input_dir}" unless File.directory?(input_dir)
+      raise Error, Messages.t(:input_dir_not_found, path: input_dir) unless File.directory?(input_dir)
 
       dirs = object_dirs(input_dir)
       dirs = dirs.select { |d| only.include?(File.basename(d)) } if only
       if dirs.empty?
-        target = only ? "（絞り込み: #{only.join(', ')}）" : ""
-        raise Error, "オブジェクトが見つかりません: #{input_dir}#{target}"
+        filter = only ? Messages.t(:objects_filter, only: only.join(", ")) : ""
+        raise Error, Messages.t(:objects_not_found, path: input_dir, filter: filter)
       end
 
       dirs.map { |d| read_object(d, input_dir) }.sort_by(&:api_name)
@@ -125,7 +126,7 @@ module SalesforceMetaToModel
     def parse(path)
       REXML::Document.new(File.read(path, encoding: "UTF-8"))
     rescue REXML::ParseException => e
-      raise Error, "XML を読めません: #{path} (#{e.message.lines.first.to_s.strip})"
+      raise Error, Messages.t(:xml_unreadable, path: path, detail: e.message.lines.first.to_s.strip)
     end
 
     def text(element, name)

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "messages"
 require_relative "naming"
 require_relative "formula/parser"
 require_relative "formula/ruby_emitter"
@@ -12,7 +13,7 @@ module SalesforceMetaToModel
 
     # 例外は外へ出さない。訳せなければ Untranslatable を返す。
     def self.translate(source, name_for: ->(api_name) { Naming.attribute_name(api_name) })
-      return Untranslatable.new(reasons: ["数式が空"]) if source.nil? || source.to_s.strip.empty?
+      return Untranslatable.new(reasons: [Messages.t(:reason_empty)]) if source.nil? || source.to_s.strip.empty?
 
       ast = Parser.parse(source)
       reasons = RubyEmitter.untranslatable_reasons(ast)
@@ -20,9 +21,9 @@ module SalesforceMetaToModel
 
       RubyEmitter.new(name_for).translate(ast)
     rescue SyntaxError => e
-      Untranslatable.new(reasons: ["構文エラー: #{e.message}"])
+      Untranslatable.new(reasons: [Messages.t(:reason_syntax, detail: e.message)])
     rescue StandardError => e
-      Untranslatable.new(reasons: ["変換エラー: #{e.message}"])
+      Untranslatable.new(reasons: [Messages.t(:reason_translate, detail: e.message)])
     end
   end
 end

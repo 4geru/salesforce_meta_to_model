@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "definitions"
+require_relative "messages"
 
 module SalesforceMetaToModel
   # Salesforce の項目定義 1 つから、attribute / validates に書く Ruby ソース断片を作る。
@@ -53,16 +54,16 @@ module SalesforceMetaToModel
     def type_comment(field)
       case field.type
       when "Lookup", "MasterDetail"
-        field.reference_to && "#{field.reference_to} を参照"
+        field.reference_to && Messages.t(:references, name: field.reference_to)
       when *STRING_TYPES, *SIMPLE_TYPES.keys, "Number"
         nil
       else
-        "元の型: #{field.type}"
+        Messages.t(:original_type, type: field.type)
       end
     end
 
     def multiselect_attribute(field)
-      Attribute.new(type: nil, default: "-> { [] }", comment: "Salesforce 上は ; 区切りの文字列")
+      Attribute.new(type: nil, default: "-> { [] }", comment: Messages.t(:multiselect))
     end
 
     # => [default のソース断片 or nil, 数式のときのコメント or nil]
@@ -73,7 +74,7 @@ module SalesforceMetaToModel
       if s.match?(NUMBER_DEFAULT) then [s, nil]
       elsif s.match?(/\A(true|false)\z/i) then [s.downcase, nil]
       elsif (m = QUOTED_DEFAULT.match(s)) then [m[2].inspect, nil]
-      else [nil, "既定値（数式）: #{s}"]
+      else [nil, Messages.t(:default_formula, source: s)]
       end
     end
 
@@ -103,14 +104,14 @@ module SalesforceMetaToModel
       values = Array(field.picklist_values)
       comments = []
       if field.type == "Picklist" && !restricted_picklist?(field) && !values.empty?
-        comments << "選択値（制限なし）: #{values.join(', ')}"
+        comments << Messages.t(:picklist_unrestricted, values: values.join(", "))
       elsif field.type == "MultiselectPicklist" && !values.empty?
-        comments << "選択値: #{values.join(', ')}"
+        comments << Messages.t(:picklist_values, values: values.join(", "))
       end
-      comments << "ユニーク（ActiveModel 単体では検証できない）" if field.unique == true
+      comments << Messages.t(:unique) if field.unique == true
       if NUMERIC_TYPES.include?(field.type) && field.precision
         scale = field.scale || 0
-        comments << "整数部 #{field.precision - scale} 桁・小数部 #{scale} 桁"
+        comments << Messages.t(:digits, integer: field.precision - scale, decimal: scale)
       end
       comments
     end

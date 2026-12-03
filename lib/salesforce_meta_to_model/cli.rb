@@ -7,21 +7,7 @@ module SalesforceMetaToModel
   # コマンドライン。Loader と Renderer をつなぐだけ。終了コードを返し、exit は呼ばない。
   class CLI
     PROGRAM = "meta2model"
-
-    USAGE = <<~TEXT
-      使い方:
-        meta2model generate <入力ディレクトリ> [--out DIR] [--namespace NAME] [--only A,B]
-        meta2model --version
-        meta2model --help
-
-      オプション:
-        -o, --out DIR         DIR に オブジェクトごとのファイルを書く（無ければ作る）。省略すると標準出力
-        -n, --namespace NAME  生成するモジュール名（既定: Salesforce。空文字なら名前空間なし）
-        --only A,B            カンマ区切りの API 参照名だけを生成する
-
-      例:
-        meta2model generate force-app --out app/models/salesforce
-    TEXT
+    DEFAULT_LANG = "en"
 
     class UsageError < StandardError; end
 
@@ -34,13 +20,23 @@ module SalesforceMetaToModel
       @err = err
     end
 
+    # 言語は --lang（既定 en）。処理全体をその言語で行い、終わったら元の言語に戻す。
     def run(argv)
+      lang, rest = extract_lang(argv)
+      Messages.with(lang) { dispatch(rest) }
+    rescue UsageError, Error => e # 言語の指定が誤り。呼ぶ前の言語で使い方を出す
+      fail_with(e.message, usage: true)
+    end
+
+    private
+
+    def dispatch(argv)
       first = argv.first
       case first
-      when nil, "--help", "-h" then show(USAGE)
+      when nil, "--help", "-h" then show(Messages.t(:usage))
       when "--version", "-v" then show("#{PROGRAM} #{VERSION}\n")
       when "generate" then generate(argv.drop(1))
-      else raise UsageError, "不明なサブコマンドです: #{first}"
+      else raise UsageError, Messages.t(:unknown_subcommand, name: first)
       end
     rescue UsageError, OptionParser::ParseError => e
       fail_with(e.message, usage: true)
@@ -48,7 +44,24 @@ module SalesforceMetaToModel
       fail_with(e.message)
     end
 
-    private
+    # --lang LANG / -l LANG / --lang=LANG を取り除き、[言語, 残りの引数] を返す。
+    def extract_lang(argv)
+      lang = DEFAULT_LANG
+      rest = []
+      args = argv.dup
+      until args.empty?
+        arg = args.shift
+        case arg
+        when "--lang", "-l"
+          raise UsageError, Messages.t(:lang_missing_value, option: arg) if args.empty?
+
+          lang = args.shift
+        when /\A--lang=(.*)\z/, /\A-l(.+)\z/ then lang = Regexp.last_match(1)
+        else rest << arg
+        end
+      end
+      [lang, rest]
+    end
 
     def show(text)
       @out.print(text)
@@ -57,16 +70,16 @@ module SalesforceMetaToModel
 
     def fail_with(message, usage: false)
       @err.puts "#{PROGRAM}: #{message}"
-      @err.print USAGE if usage
+      @err.print Messages.t(:usage) if usage
       1
     end
 
     def generate(args)
       opts = { namespace: "Salesforce" }
       rest = parser(opts).parse(args)
-      return show(USAGE) if opts[:help]
-      raise UsageError, "入力ディレクトリを指定してください" if rest.empty?
-      raise UsageError, "引数が多すぎます: #{rest.drop(1).join(' ')}" if rest.size > 1
+      return show(Messages.t(:usage)) if opts[:help]
+      raise UsageError, Messages.t(:input_dir_required) if rest.empty?
+      raise UsageError, Messages.t(:too_many_args, args: rest.drop(1).join(" ")) if rest.size > 1
 
       defs = Loader.load(rest.first, only: opts[:only])
       results = defs.map { |d| [d, Renderer.render(d, namespace: opts[:namespace])] }
@@ -94,9 +107,9 @@ module SalesforceMetaToModel
     end
 
     def report(results, dir)
-      results.each { |_, r| r.warnings.each { |w| @err.puts "警告: #{w}" } }
+      results.each { |_, r| r.warnings.each { |w| @err.puts Messages.t(:warning, text: w) } }
       summary(results).each { |line| @err.puts line }
-      @err.puts "出力先: #{dir}" if dir
+      @err.puts Messages.t(:output_dir, dir: dir) if dir
     end
 
     def summary(results)
@@ -108,10 +121,10 @@ module SalesforceMetaToModel
       nw = names.map(&:size).max
       lines = names.each_with_index.map do |name, i|
         f, v, m, u = cols.each_with_index.map { |c, j| c[i].rjust(widths[j]) }
-        "#{name.ljust(nw)}  項目 #{f}  入力規則 #{v}  数式 #{m}（未変換 #{u}）"
+        Messages.t(:summary_row, name: name.ljust(nw), fields: f, rules: v, formulas: m, untranslated: u)
       end
       total = results.sum { |_, r| r.stats.untranslated }
-      lines << "合計 #{results.size} オブジェクト / 未変換の数式 #{total} 件"
+      lines << Messages.t(:summary_total, count: results.size, untranslated: total)
     end
   end
 end
