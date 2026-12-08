@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "definitions"
-require_relative "messages"
 require_relative "naming"
 require_relative "type_map"
 require_relative "formula"
@@ -17,7 +16,7 @@ module SalesforceMetaToModel
     module_function
 
     def render(object_def, namespace: "Salesforce", lang: nil)
-      return Messages.with(lang) { render(object_def, namespace: namespace) } if lang
+      return SalesforceMetaToModel.with_lang(lang) { render(object_def, namespace: namespace) } if lang
 
       ctx = Context.new(object_def)
       sections = [
@@ -98,7 +97,7 @@ module SalesforceMetaToModel
         fields = object_def.fields
         raw = fields.map { |f| Naming.attribute_name(f.api_name, reference: REFERENCE_TYPES.include?(f.type)) }
         unique, collided = Naming.dedupe(raw)
-        collided.each { |n| @warnings << Messages.t(:duplicate_attribute, object: object_def.api_name, name: n) }
+        collided.each { |n| @warnings << SalesforceMetaToModel.t(:duplicate_attribute, object_name: object_def.api_name, name: n) }
         @names = {}
         fields.each_with_index { |f, i| @names[f.api_name] = unique[i] }
         @known = fields.to_h { |f| [f.api_name.downcase, @names[f.api_name]] }
@@ -132,12 +131,12 @@ module SalesforceMetaToModel
         [code, comment]
       end
       ctx.missing_refs.each do |ref|
-        rows << ["attribute :#{missing_attr_name(ref)}", "#{ref} / #{Messages.t(:referenced_by_formula)}"]
+        rows << ["attribute :#{missing_attr_name(ref)}", "#{ref} / #{SalesforceMetaToModel.t(:referenced_by_formula)}"]
       end
       return [] if rows.empty?
 
       width = rows.map { |code, _| code.length }.max + 2
-      [Messages.t(:section_fields)] + rows.map { |code, comment| "#{code.ljust(width)}# #{comment}" }
+      [SalesforceMetaToModel.t(:section_fields)] + rows.map { |code, comment| "#{code.ljust(width)}# #{comment}" }
     end
 
     # ---- 制約 ----
@@ -152,7 +151,7 @@ module SalesforceMetaToModel
         end
         v.comments.each { |c| lines << "# #{name}: #{c}" }
       end
-      lines.empty? ? [] : [Messages.t(:section_validations)] + lines
+      lines.empty? ? [] : [SalesforceMetaToModel.t(:section_validations)] + lines
     end
 
     # ---- 入力規則 ----
@@ -161,27 +160,27 @@ module SalesforceMetaToModel
       return [] if ctx.rules.empty?
 
       blocks = ctx.rules.map { |rule| rule_block(ctx, rule) }
-      [Messages.t(:section_rules)] + blocks.each_with_index.flat_map { |b, i| i.zero? ? b : [""] + b }
+      [SalesforceMetaToModel.t(:section_rules)] + blocks.each_with_index.flat_map { |b, i| i.zero? ? b : [""] + b }
     end
 
     def rule_block(ctx, rule)
       head = "# #{rule.api_name}"
       head += ": #{one_line(rule.description)}" if rule.description && !one_line(rule.description).empty?
-      error_line = "#   #{Messages.t(:rule_error, message: one_line(rule.error_message))}"
+      error_line = "#   #{SalesforceMetaToModel.t(:rule_error, message: one_line(rule.error_message))}"
 
       unless ctx.active?(rule)
-        return ["#{head}#{Messages.t(:rule_inactive)}"] + formula_comment(rule.formula) + [error_line]
+        return ["#{head}#{SalesforceMetaToModel.t(:rule_inactive)}"] + formula_comment(rule.formula) + [error_line]
       end
 
       t = ctx.translation(rule)
       if t.is_a?(Formula::Untranslatable)
-        return ["#{head}#{Messages.t(:rule_unsupported, items: t.reasons.join(', '))}"] + formula_comment(rule.formula) +
-               [error_line, Messages.t(:todo_line)]
+        return ["#{head}#{SalesforceMetaToModel.t(:rule_unsupported, items: t.reasons.join(', '))}"] + formula_comment(rule.formula) +
+               [error_line, SalesforceMetaToModel.t(:todo_line)]
       end
 
       method = ctx.method_name_for_rule(rule)
       lines = [head] + formula_comment(rule.formula)
-      lines << "#   #{Messages.t(:nil_guard_note)}" unless t.nil_guard_refs.empty?
+      lines << "#   #{SalesforceMetaToModel.t(:nil_guard_note)}" unless t.nil_guard_refs.empty?
       lines << "validate :#{method}" << "" << "def #{method}"
       lines.concat(nil_guard(ctx, t))
       target = rule.error_display_field ? ":#{ctx.name_for.call(rule.error_display_field)}" : ":base"
@@ -202,20 +201,20 @@ module SalesforceMetaToModel
       return [] if ctx.formulas.empty?
 
       blocks = ctx.formulas.map { |field| formula_block(ctx, field) }
-      [Messages.t(:section_formulas)] + blocks.each_with_index.flat_map { |b, i| i.zero? ? b : [""] + b }
+      [SalesforceMetaToModel.t(:section_formulas)] + blocks.each_with_index.flat_map { |b, i| i.zero? ? b : [""] + b }
     end
 
     def formula_block(ctx, field)
       head = "# #{label_text(field.api_name, field.label)}: #{field.type}"
       t = ctx.translation(field)
       if t.is_a?(Formula::Untranslatable)
-        return ["#{head}#{Messages.t(:rule_unsupported, items: t.reasons.join(', '))}"] + formula_comment(field.formula) +
-               [Messages.t(:todo_line)]
+        return ["#{head}#{SalesforceMetaToModel.t(:rule_unsupported, items: t.reasons.join(', '))}"] + formula_comment(field.formula) +
+               [SalesforceMetaToModel.t(:todo_line)]
       end
 
       lines = [head] + formula_comment(field.formula)
       t.notes.each { |n| lines << "#   #{n}" }
-      lines << "#   #{Messages.t(:nil_guard_note)}" unless t.nil_guard_refs.empty?
+      lines << "#   #{SalesforceMetaToModel.t(:nil_guard_note)}" unless t.nil_guard_refs.empty?
       lines << "def #{ctx.attr_name(field)}"
       lines.concat(nil_guard(ctx, t))
       lines.concat(indent(t.ruby.lines.map(&:chomp), 2))
@@ -240,7 +239,7 @@ module SalesforceMetaToModel
     end
 
     def label_text(api_name, label)
-      label.nil? ? api_name : Messages.t(:label_with, api_name: api_name, label: one_line(label))
+      label.nil? ? api_name : SalesforceMetaToModel.t(:label_with, api_name: api_name, label: one_line(label))
     end
 
     def one_line(text)
@@ -269,8 +268,8 @@ module SalesforceMetaToModel
       header = [
         "# frozen_string_literal: true",
         "#",
-        "# #{Messages.t(:header_generated)}",
-        "# #{Messages.t(:header_object, label: object_label)}",
+        "# #{SalesforceMetaToModel.t(:header_generated)}",
+        "# #{SalesforceMetaToModel.t(:header_object, label: object_label)}",
         ""
       ]
       "#{(header + wrapped).join("\n")}\n"

@@ -8,11 +8,11 @@ require "active_support/core_ext"
 class FormulaEmitterTest < Minitest::Test
 
   def setup
-    SalesforceMetaToModel::Messages.lang = "ja"
+    I18n.locale = :ja
   end
 
   def teardown
-    SalesforceMetaToModel::Messages.lang = SalesforceMetaToModel::Messages::DEFAULT
+    I18n.locale = I18n.default_locale
   end
   F = SalesforceMetaToModel::Formula
 

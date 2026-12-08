@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "../messages"
-
 module SalesforceMetaToModel
   module Formula
     class SyntaxError < StandardError; end
@@ -35,7 +33,7 @@ module SalesforceMetaToModel
             i += 1
           elsif @src[i, 2] == "/*"
             close = @src.index("*/", i + 2)
-            raise SyntaxError, Messages.t(:lex_unclosed_comment, pos: i) unless close
+            raise SyntaxError, SalesforceMetaToModel.t(:lex_unclosed_comment, pos: i) unless close
 
             i = close + 2
           elsif c == '"' || c == "'"
@@ -61,7 +59,7 @@ module SalesforceMetaToModel
             out << Token.new(:op, op, i)
             i += op.length
           else
-            raise SyntaxError, Messages.t(:lex_unknown_char, char: c.inspect, pos: i)
+            raise SyntaxError, SalesforceMetaToModel.t(:lex_unknown_char, char: c.inspect, pos: i)
           end
         end
         out << Token.new(:eof, nil, n)
@@ -80,7 +78,7 @@ module SalesforceMetaToModel
           c = @src[i]
           if c == "\\"
             nxt = @src[i + 1]
-            raise SyntaxError, Messages.t(:lex_unclosed_string, pos: start) if nxt.nil?
+            raise SyntaxError, SalesforceMetaToModel.t(:lex_unclosed_string, pos: start) if nxt.nil?
 
             buf << ESCAPES.fetch(nxt, "\\#{nxt}")
             i += 2
@@ -91,7 +89,7 @@ module SalesforceMetaToModel
             i += 1
           end
         end
-        raise SyntaxError, Messages.t(:lex_unclosed_string, pos: start)
+        raise SyntaxError, SalesforceMetaToModel.t(:lex_unclosed_string, pos: start)
       end
     end
   end

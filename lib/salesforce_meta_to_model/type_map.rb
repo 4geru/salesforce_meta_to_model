@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "definitions"
-require_relative "messages"
 
 module SalesforceMetaToModel
   # Salesforce の項目定義 1 つから、attribute / validates に書く Ruby ソース断片を作る。
@@ -54,16 +53,16 @@ module SalesforceMetaToModel
     def type_comment(field)
       case field.type
       when "Lookup", "MasterDetail"
-        field.reference_to && Messages.t(:references, name: field.reference_to)
+        field.reference_to && SalesforceMetaToModel.t(:references, name: field.reference_to)
       when *STRING_TYPES, *SIMPLE_TYPES.keys, "Number"
         nil
       else
-        Messages.t(:original_type, type: field.type)
+        SalesforceMetaToModel.t(:original_type, type: field.type)
       end
     end
 
     def multiselect_attribute(field)
-      Attribute.new(type: nil, default: "-> { [] }", comment: Messages.t(:multiselect))
+      Attribute.new(type: nil, default: "-> { [] }", comment: SalesforceMetaToModel.t(:multiselect))
     end
 
     # => [default のソース断片 or nil, 数式のときのコメント or nil]
@@ -74,7 +73,7 @@ module SalesforceMetaToModel
       if s.match?(NUMBER_DEFAULT) then [s, nil]
       elsif s.match?(/\A(true|false)\z/i) then [s.downcase, nil]
       elsif (m = QUOTED_DEFAULT.match(s)) then [m[2].inspect, nil]
-      else [nil, Messages.t(:default_formula, source: s)]
+      else [nil, SalesforceMetaToModel.t(:default_formula, source: s)]
       end
     end
 
@@ -104,14 +103,14 @@ module SalesforceMetaToModel
       values = Array(field.picklist_values)
       comments = []
       if field.type == "Picklist" && !restricted_picklist?(field) && !values.empty?
-        comments << Messages.t(:picklist_unrestricted, values: values.join(", "))
+        comments << SalesforceMetaToModel.t(:picklist_unrestricted, values: values.join(", "))
       elsif field.type == "MultiselectPicklist" && !values.empty?
-        comments << Messages.t(:picklist_values, values: values.join(", "))
+        comments << SalesforceMetaToModel.t(:picklist_values, values: values.join(", "))
       end
-      comments << Messages.t(:unique) if field.unique == true
+      comments << SalesforceMetaToModel.t(:unique) if field.unique == true
       if NUMERIC_TYPES.include?(field.type) && field.precision
         scale = field.scale || 0
-        comments << Messages.t(:digits, integer: field.precision - scale, decimal: scale)
+        comments << SalesforceMetaToModel.t(:digits, integer: field.precision - scale, decimal: scale)
       end
       comments
     end

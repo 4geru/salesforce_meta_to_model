@@ -16,14 +16,14 @@ module SalesforceMetaToModel
       end
 
       def initialize(source)
-        raise SyntaxError, Messages.t(:parse_nil) if source.nil?
+        raise SyntaxError, SalesforceMetaToModel.t(:parse_nil) if source.nil?
 
         @tokens = Lexer.new(source).tokens
         @i = 0
       end
 
       def parse
-        raise SyntaxError, Messages.t(:parse_empty) if peek.type == :eof
+        raise SyntaxError, SalesforceMetaToModel.t(:parse_empty) if peek.type == :eof
 
         node = binary(0)
         error(:parse_extra_token) unless peek.type == :eof
@@ -44,8 +44,8 @@ module SalesforceMetaToModel
 
       def error(key)
         tok = peek
-        shown = tok.type == :eof ? Messages.t(:parse_end_of_expr) : tok.value.inspect
-        raise SyntaxError, Messages.t(:parse_error_at, message: Messages.t(key), shown: shown, pos: tok.pos)
+        shown = tok.type == :eof ? SalesforceMetaToModel.t(:parse_end_of_expr) : tok.value.inspect
+        raise SyntaxError, SalesforceMetaToModel.t(:parse_error_at, message: SalesforceMetaToModel.t(key), shown: shown, pos: tok.pos)
       end
 
       def op?(ops)
