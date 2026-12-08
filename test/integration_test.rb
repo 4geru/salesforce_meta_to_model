@@ -251,8 +251,8 @@ class IntegrationTest < Minitest::Test
     end
   end
 
-  def test_R9_2_runtime_dependency_is_only_rexml
+  def test_R9_2_runtime_dependencies_are_only_rexml_and_i18n
     spec = Gem::Specification.load(File.join(PROJECT_ROOT, "salesforce_meta_to_model.gemspec"))
-    assert_equal ["rexml"], spec.runtime_dependencies.map(&:name)
+    assert_equal %w[i18n rexml], spec.runtime_dependencies.map(&:name).sort
   end
 end

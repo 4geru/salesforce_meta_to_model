@@ -1,0 +1,76 @@
+# User-facing messages for salesforce_meta_to_model (keys must match across locales)
+ja:
+  salesforce_meta_to_model:
+    # Generated file header
+    header_generated: このファイルは salesforce_meta_to_model が生成しました。手で編集しないでください。
+    header_object: 'Salesforce オブジェクト: %{label}'
+    label_with: "%{api_name}（%{label}）"
+    # Section headings
+    section_fields: "# == 項目 =="
+    section_validations: "# == 制約 =="
+    section_rules: "# == 入力規則 =="
+    section_formulas: "# == 数式項目 =="
+    # Renderer
+    referenced_by_formula: 数式から参照（XML に定義なし）
+    rule_inactive: "（無効な入力規則）"
+    rule_unsupported: "（未対応の要素: %{items}）"
+    rule_error: 'エラー: %{message}'
+    todo_line: "# TODO: 手で移植する"
+    nil_guard_note: "※ Salesforce の「空白を 0 として扱う」設定とは挙動が異なります"
+    duplicate_attribute: "%{object_name}: 属性名 %{name} が重複しています"
+    # TypeMap
+    references: "%{name} を参照"
+    multiselect: Salesforce 上は ; 区切りの文字列
+    original_type: '元の型: %{type}'
+    default_formula: '既定値（数式）: %{source}'
+    picklist_unrestricted: '選択値（制限なし）: %{values}'
+    picklist_values: '選択値: %{values}'
+    unique: ユニーク（ActiveModel 単体では検証できない）
+    digits: 整数部 %{integer} 桁・小数部 %{decimal} 桁
+    # Formula
+    reason_arg_count: "%{name} の引数の数"
+    reason_syntax: '構文エラー: %{detail}'
+    reason_empty: 数式が空
+    reason_translate: '変換エラー: %{detail}'
+    note_link_text: '表示文字: %{text}'
+    unknown_node: '未知のノード: %{name}'
+    # Lexer / Parser
+    lex_unclosed_comment: 閉じていないコメント (位置 %{pos})
+    lex_unknown_char: 未知の文字 %{char} (位置 %{pos})
+    lex_unclosed_string: 閉じていない文字列 (位置 %{pos})
+    parse_nil: 数式が nil です
+    parse_empty: 数式が空です
+    parse_extra_token: 余分なトークン
+    parse_missing_rparen: 閉じ括弧がありません
+    parse_expected_expr: 式が必要です
+    parse_end_of_expr: 式の末尾
+    parse_error_at: "%{message}: %{shown} (位置 %{pos})"
+    # Loader
+    input_dir_not_found: '入力ディレクトリが見つかりません: %{path}'
+    objects_not_found: 'オブジェクトが見つかりません: %{path}%{filter}'
+    objects_filter: "（絞り込み: %{only}）"
+    xml_unreadable: 'XML を読めません: %{path} (%{detail})'
+    # CLI
+    usage: |
+      使い方:
+        meta2model generate <入力ディレクトリ> [--out DIR] [--namespace NAME] [--only A,B] [--lang LANG]
+        meta2model --version
+        meta2model --help
+
+      オプション:
+        -o, --out DIR         DIR に オブジェクトごとのファイルを書く（無ければ作る）。省略すると標準出力
+        -n, --namespace NAME  生成するモジュール名（既定: Salesforce。空文字なら名前空間なし）
+        --only A,B            カンマ区切りの API 参照名だけを生成する
+        -l, --lang LANG       コメントとメッセージの言語。en（既定）か ja
+
+      例:
+        meta2model generate force-app --out app/models/salesforce
+    unknown_subcommand: '不明なサブコマンドです: %{name}'
+    input_dir_required: 入力ディレクトリを指定してください
+    too_many_args: '引数が多すぎます: %{args}'
+    unsupported_lang: '未対応の言語です: %{value}（使えるのは %{langs}）'
+    lang_missing_value: "%{option} に値がありません"
+    warning: '警告: %{text}'
+    output_dir: '出力先: %{dir}'
+    summary_row: "%{name}  項目 %{fields}  入力規則 %{rules}  数式 %{formulas}（未変換 %{untranslated}）"
+    summary_total: 合計 %{count} オブジェクト / 未変換の数式 %{untranslated} 件

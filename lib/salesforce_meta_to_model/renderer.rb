@@ -98,7 +98,7 @@ module SalesforceMetaToModel
         fields = object_def.fields
         raw = fields.map { |f| Naming.attribute_name(f.api_name, reference: REFERENCE_TYPES.include?(f.type)) }
         unique, collided = Naming.dedupe(raw)
-        collided.each { |n| @warnings << Messages.t(:duplicate_attribute, object: object_def.api_name, name: n) }
+        collided.each { |n| @warnings << Messages.t(:duplicate_attribute, object_name: object_def.api_name, name: n) }
         @names = {}
         fields.each_with_index { |f, i| @names[f.api_name] = unique[i] }
         @known = fields.to_h { |f| [f.api_name.downcase, @names[f.api_name]] }

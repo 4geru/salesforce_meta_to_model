@@ -19,10 +19,11 @@ Gem::Specification.new do |spec|
     "rubygems_mfa_required" => "true"
   }
 
-  spec.files = Dir["lib/**/*.rb", "exe/*", "README.md", "LICENSE.txt", "CHANGELOG.md"]
+  spec.files = Dir["lib/**/*.rb", "lib/**/*.yml", "exe/*", "README.md", "LICENSE.txt", "CHANGELOG.md"]
   spec.bindir = "exe"
   spec.executables = ["meta2model"]
   spec.require_paths = ["lib"]
 
+  spec.add_dependency "i18n", ">= 1.6", "< 2"
   spec.add_dependency "rexml", "~> 3.2"
 end

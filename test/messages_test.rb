@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "yaml"
 
 class MessagesTest < Minitest::Test
   M = SalesforceMetaToModel::Messages
@@ -67,25 +68,71 @@ class MessagesTest < Minitest::Test
     assert_equal "references %{x}", M.t(:references, name: "%{x}")
   end
 
-  def test_t_raises_key_error_for_unknown_key
-    assert_raises(KeyError) { M.t(:no_such_key) }
+  def test_t_raises_i18n_error_for_unknown_key
+    assert_raises(I18n::MissingTranslationData) { M.t(:no_such_key) }
   end
 
-  def test_t_raises_key_error_for_missing_param
-    assert_raises(KeyError) { M.t(:references) }
+  def test_t_raises_i18n_error_for_missing_param
+    assert_raises(I18n::MissingInterpolationArgument) { M.t(:references) }
+  end
+
+  def test_summary_total_with_count_param_is_not_pluralized
+    assert_equal "Total: 3 objects / 1 untranslated formulas", M.t(:summary_total, count: "3", untranslated: 1)
+    assert_equal "Total: 1 objects / 0 untranslated formulas", M.t(:summary_total, count: 1, untranslated: 0)
+  end
+
+  def test_t_does_not_change_global_i18n_settings
+    locale = I18n.locale
+    default_locale = I18n.default_locale
+    available = I18n.available_locales.dup
+    M.t(:todo_line)
+    M.with("ja") do
+      M.t(:todo_line)
+      assert_equal locale, I18n.locale
+      assert_equal default_locale, I18n.default_locale
+    end
+    assert_equal locale, I18n.locale
+    assert_equal default_locale, I18n.default_locale
+    assert_equal available, I18n.available_locales
+  end
+
+  def test_yaml_is_added_to_load_path_only_once
+    original = $VERBOSE
+    $VERBOSE = nil # silence constant redefinition warnings from the reload
+    load File.expand_path("../lib/salesforce_meta_to_model/messages.rb", __dir__)
+    $VERBOSE = original
+    yml = I18n.load_path.map(&:to_s).grep(%r{salesforce_meta_to_model/locales/en\.yml\z})
+    assert_equal 1, yml.size
   end
 
   def test_en_and_ja_have_exactly_the_same_keys
-    assert_equal M::EN.keys.sort, M::JA.keys.sort
+    assert_equal locale_table("en").keys.sort, locale_table("ja").keys.sort
   end
 
   def test_en_and_ja_use_the_same_placeholders
-    M::EN.each do |key, en|
-      assert_equal en.scan(/%\{(\w+)\}/).flatten.sort, M::JA.fetch(key).scan(/%\{(\w+)\}/).flatten.sort, key.to_s
+    locale_table("en").each do |key, en|
+      assert_equal placeholders(en), placeholders(locale_table("ja").fetch(key)), key
+    end
+  end
+
+  def test_no_placeholder_is_an_i18n_reserved_key
+    (locale_table("en").values + locale_table("ja").values).each do |v|
+      assert_empty placeholders(v) & I18n::RESERVED_KEYS.map(&:to_s), v
     end
   end
 
   def test_no_empty_sentences
-    (M::EN.values + M::JA.values).each { |v| refute_empty v }
+    (locale_table("en").values + locale_table("ja").values).each { |v| refute_empty v.to_s.strip }
+  end
+
+  private
+
+  def locale_table(lang)
+    path = File.expand_path("../lib/salesforce_meta_to_model/locales/#{lang}.yml", __dir__)
+    YAML.load_file(path).fetch(lang).fetch("salesforce_meta_to_model")
+  end
+
+  def placeholders(text)
+    text.scan(/%\{(\w+)\}/).flatten.sort
   end
 end

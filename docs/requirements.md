@@ -93,7 +93,7 @@ Salesforce のメタデータ（SFDX の XML）を、Rails エンジニアが読
 ### R9. gem としての形
 
 - R9.1 system SHALL `bundle exec rake` でテスト（fixture の XML → 期待する `.rb`）が通る gem である
-- R9.2 system SHALL gem の実行時の依存を標準ライブラリと rexml にとどめる（activemodel は生成された model を読み込む側とテストでだけ必要）
+- R9.2 system SHALL gem の実行時の依存を標準ライブラリと rexml と i18n にとどめる（activemodel は生成された model を読み込む側とテストでだけ必要）
 - R9.3 WHEN 実際の Salesforce プロジェクトの SFDX ソース（環境変数 `META2MODEL_REAL_SRC` で指定）を入力にして実行する THEN system SHALL 全オブジェクトをエラーなく生成する
 
 ## 初版の範囲
