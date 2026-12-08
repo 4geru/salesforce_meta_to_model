@@ -6,11 +6,11 @@ require "salesforce_meta_to_model/renderer"
 class RendererTest < Minitest::Test
 
   def setup
-    SalesforceMetaToModel::Messages.lang = "ja"
+    I18n.locale = :ja
   end
 
   def teardown
-    SalesforceMetaToModel::Messages.lang = SalesforceMetaToModel::Messages::DEFAULT
+    I18n.locale = I18n.default_locale
   end
   S = SalesforceMetaToModel
   R = S::Renderer

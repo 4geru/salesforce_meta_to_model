@@ -8,14 +8,9 @@ require "open3"
 # 英語（既定）と日本語の出力を、部品ごと・CLI で確かめる。
 class LangTest < Minitest::Test
   S = SalesforceMetaToModel
-  M = S::Messages
   R = S::Renderer
   TM = S::TypeMap
   F = S::Formula
-
-  def teardown
-    M.lang = M::DEFAULT
-  end
 
   def field(api, type: "Text", **opts)
     S::FieldDef.new(api_name: api, label: opts.delete(:label), type: type, **opts)
@@ -50,17 +45,18 @@ class LangTest < Minitest::Test
     src = source(obj, lang: "ja")
     assert_includes src, "# このファイルは salesforce_meta_to_model が生成しました。手で編集しないでください。\n"
     assert_includes src, "# Salesforce オブジェクト: Foo__c（フー）\n"
-    assert_equal "en", M.lang
+    assert_equal "en", I18n.locale.to_s
   end
 
   def test_renderer_lang_nil_keeps_current_language
-    M.lang = "ja"
-    assert_includes source(obj, lang: nil), "# Salesforce オブジェクト: Foo__c（フー）\n"
+    S.with_lang("ja") do
+      assert_includes source(obj, lang: nil), "# Salesforce オブジェクト: Foo__c（フー）\n"
+    end
   end
 
   def test_renderer_lang_restored_even_when_render_fails
     assert_raises(S::Error) { source(obj, lang: "fr") }
-    assert_equal "en", M.lang
+    assert_equal "en", I18n.locale.to_s
   end
 
   def test_renderer_section_headings_in_english
@@ -168,7 +164,7 @@ class LangTest < Minitest::Test
   end
 
   def test_typemap_attribute_comments_in_japanese
-    M.with("ja") do
+    S.with_lang("ja") do
       assert_equal "Account を参照", tm_attr("Lookup", reference_to: "Account").comment
       assert_equal "Salesforce 上は ; 区切りの文字列", tm_attr("MultiselectPicklist").comment
       assert_equal "元の型: Location", tm_attr("Location").comment
@@ -185,7 +181,7 @@ class LangTest < Minitest::Test
   end
 
   def test_typemap_validation_comments_in_japanese
-    M.with("ja") do
+    S.with_lang("ja") do
       assert_equal ["選択値（制限なし）: S, M, L"], tm_comments("Picklist", picklist_values: %w[S M L])
       assert_equal ["選択値: a, b"], tm_comments("MultiselectPicklist", picklist_values: %w[a b])
       assert_equal ["ユニーク（ActiveModel 単体では検証できない）"], tm_comments("Text", unique: true)
@@ -209,7 +205,7 @@ class LangTest < Minitest::Test
   end
 
   def test_formula_reasons_in_japanese
-    M.with("ja") do
+    S.with_lang("ja") do
       assert_equal ["IF の引数の数"], reasons("IF(Price__c, 1)")
       assert_equal ["数式が空"], reasons(nil)
       assert_match(/\A構文エラー: /, reasons("a + * b").first)
@@ -222,7 +218,7 @@ class LangTest < Minitest::Test
     emitter.send(:define_method, :translate) { |_ast| raise "boom" }
     begin
       assert_equal ["translation error: boom"], reasons("1 + 1")
-      M.with("ja") { assert_equal ["変換エラー: boom"], reasons("1 + 1") }
+      S.with_lang("ja") { assert_equal ["変換エラー: boom"], reasons("1 + 1") }
     ensure
       emitter.send(:define_method, :translate, original)
     end
@@ -230,7 +226,7 @@ class LangTest < Minitest::Test
 
   def test_formula_link_text_note_in_both_languages
     assert_equal ['link text: "記事"'], F.translate('HYPERLINK(URL__c, "記事")').notes
-    M.with("ja") { assert_equal ['表示文字: "記事"'], F.translate('HYPERLINK(URL__c, "記事")').notes }
+    S.with_lang("ja") { assert_equal ['表示文字: "記事"'], F.translate('HYPERLINK(URL__c, "記事")').notes }
   end
 
   def syntax_message(src)
@@ -251,7 +247,7 @@ class LangTest < Minitest::Test
       "@" => ["unknown character \"@\" (at 0)", "未知の文字 \"@\" (位置 0)"]
     }.each do |src, (en, ja)|
       assert_equal en, syntax_message(src), src
-      M.with("ja") { assert_equal ja, syntax_message(src), src }
+      S.with_lang("ja") { assert_equal ja, syntax_message(src), src }
     end
   end
 
@@ -276,7 +272,7 @@ class LangTest < Minitest::Test
 
   def test_loader_errors_in_japanese
     path = File.join(FIXTURE_ROOT, "no-such-dir")
-    M.with("ja") do
+    S.with_lang("ja") do
       e = assert_raises(S::Error) { S::Loader.load(path) }
       assert_equal "入力ディレクトリが見つかりません: #{path}", e.message
       e = assert_raises(S::Error) { S::Loader.load(FIXTURE_ROOT, only: %w[Nope__c X]) }
@@ -326,10 +322,11 @@ class LangTest < Minitest::Test
   end
 
   def test_cli_default_ignores_current_global_language
-    M.lang = "ja"
-    _, _, err = run_cli("generate", FIXTURE_ROOT)
-    assert_equal EN_SUMMARY, err
-    assert_equal "ja", M.lang
+    S.with_lang("ja") do
+      _, _, err = run_cli("generate", FIXTURE_ROOT)
+      assert_equal EN_SUMMARY, err
+      assert_equal "ja", I18n.locale.to_s
+    end
   end
 
   def test_cli_lang_ja_long_short_and_equals_forms
@@ -434,13 +431,12 @@ class LangTest < Minitest::Test
   end
 
   def test_cli_restores_language_after_run_and_after_failure
-    M.lang = "en"
     run_cli("generate", FIXTURE_ROOT, "--lang", "ja")
-    assert_equal "en", M.lang
+    assert_equal "en", I18n.locale.to_s
     run_cli("generate", File.join(FIXTURE_ROOT, "nothing-here"), "--lang", "ja")
-    assert_equal "en", M.lang
+    assert_equal "en", I18n.locale.to_s
     run_cli("generate", FIXTURE_ROOT, "--lang", "fr")
-    assert_equal "en", M.lang
+    assert_equal "en", I18n.locale.to_s
   end
 
   def test_exe_defaults_to_english

@@ -8,11 +8,11 @@ require "uri"
 class TypeMapTest < Minitest::Test
 
   def setup
-    SalesforceMetaToModel::Messages.lang = "ja"
+    I18n.locale = :ja
   end
 
   def teardown
-    SalesforceMetaToModel::Messages.lang = SalesforceMetaToModel::Messages::DEFAULT
+    I18n.locale = I18n.default_locale
   end
   TM = SalesforceMetaToModel::TypeMap
   FD = SalesforceMetaToModel::FieldDef
