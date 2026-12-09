@@ -1,54 +1,54 @@
 # salesforce_meta_to_model
 
-Salesforce のメタデータ（SFDX の XML）を読み、Rails エンジニアが読み慣れた model の形（`attribute` / `validates` / メソッド）に書き出すコマンド `meta2model` を提供する gem です。生成された `.rb` を読めば、オブジェクトの項目・制約・計算式がわかります。
+[![Test](https://github.com/4geru/salesforce_meta_to_model/actions/workflows/test.yml/badge.svg)](https://github.com/4geru/salesforce_meta_to_model/actions/workflows/test.yml)
 
-Reads Salesforce metadata (SFDX source format) and writes it out as Rails-style models (`attribute` / `validates` / methods), so that Rails engineers can read an object's fields, constraints and formulas as plain Ruby. See [English summary](#english-summary).
+English | [日本語](README.ja.md)
 
-> **非公式ツールです。** この gem は Salesforce, Inc. とは無関係で、同社による提供・承認・サポートを受けていません。Salesforce は Salesforce, Inc. の商標です。
->
+`meta2model` reads Salesforce metadata (SFDX source format) and writes it out as Rails-style models (`attribute` / `validates` / methods). Rails engineers can then read an object's fields, constraints and formulas as plain Ruby.
+
 > **Unofficial.** This gem is not affiliated with, endorsed by, or supported by Salesforce, Inc. Salesforce is a trademark of Salesforce, Inc.
 
-## 何が何になるか
+## What becomes what
 
-| Salesforce | 生成される model |
+| Salesforce | Generated model |
 |---|---|
-| 項目 | `attribute`（型と既定値つき） |
-| 必須・文字数・制限つき選択リスト・Email / Url | `validates` |
-| 入力規則 | `validate` とメソッド |
-| 数式項目 | 属性名と同じ名前のメソッド |
+| Field | `attribute` (with type and default) |
+| Required / length / restricted picklist / Email / Url | `validates` |
+| Validation rule | `validate` and a method |
+| Formula field | A method named after the field |
 
-生成される model の例（抜粋。`--lang ja` で出力したもの）:
+An excerpt of a generated model:
 
 ```ruby
-# Salesforce オブジェクト: Product__c（商品）
+# Salesforce object: Product__c (Product)
 
 module Salesforce
   class Product
     include ActiveModel::Model
     include ActiveModel::Attributes
 
-    # == 項目 ==
-    attribute :code, :string            # Code__c（商品コード）
-    attribute :discount_rate, :decimal  # Discount_Rate__c（割引率）
-    attribute :price, :decimal          # Price__c（価格）
+    # == Fields ==
+    attribute :code, :string            # Code__c (Product Code)
+    attribute :discount_rate, :decimal  # Discount_Rate__c (Discount Rate)
+    attribute :price, :decimal          # Price__c (Price)
 
-    # == 制約 ==
+    # == Validations ==
     validates :code, presence: true, length: { maximum: 80 }
     validates :price, presence: true, numericality: true
 
-    # == 入力規則 ==
-    # Price_Positive: 価格は 0 以上
+    # == Validation rules ==
+    # Price_Positive: Price must not be negative
     #   Price__c < 0
     validate :price_positive
 
     def price_positive
       return if price.nil?
 
-      errors.add(:price, "価格は 0 以上で入力してください") if price < 0
+      errors.add(:price, "Enter a price of 0 or more") if price < 0
     end
 
-    # == 数式項目 ==
-    # Discounted_Price__c（割引後の価格）: Currency
+    # == Formula fields ==
+    # Discounted_Price__c (Discounted Price): Currency
     #   Price__c * (1 - Discount_Rate__c)
     def discounted_price
       return if price.nil? || discount_rate.nil?
@@ -59,14 +59,16 @@ module Salesforce
 end
 ```
 
-## 動作環境
+Labels, descriptions and error messages come from your metadata as they are. Only the comments and messages written by this gem follow `--lang`.
 
-- Ruby 3.2 以上
-- 生成された model を読み込む側には ActiveModel 8 系が必要です（gem 自体は ActiveModel に依存しません）
+## Requirements
 
-## インストール
+- Ruby 3.2 or later
+- The generated models need ActiveModel 8. The gem itself does not depend on ActiveModel
 
-RubyGems にはまだ公開していません。リポジトリから使います。
+## Installation
+
+The gem is not on RubyGems yet. Use it from the repository:
 
 ```bash
 git clone https://github.com/4geru/salesforce_meta_to_model.git
@@ -74,63 +76,49 @@ cd salesforce_meta_to_model
 bundle install
 ```
 
-## 使い方
+## Usage
 
 ```bash
-bundle exec exe/meta2model generate <入力ディレクトリ> [--out DIR] [--namespace NAME] [--only A,B] [--lang LANG]
+bundle exec exe/meta2model generate <input directory> [--out DIR] [--namespace NAME] [--only A,B] [--lang LANG]
 
-# 例: SFDX プロジェクトの force-app から app/models/salesforce に生成する
+# Example: generate into app/models/salesforce from the force-app directory of an SFDX project
 bundle exec exe/meta2model generate force-app --out app/models/salesforce
 ```
 
-| オプション | 働き |
+| Option | What it does |
 |---|---|
-| `--out DIR` | 出力先。省略すると標準出力に書き出す |
-| `--namespace NAME` | クラスを置く名前空間。既定は `Salesforce`。空文字で名前空間なし |
-| `--only A,B` | 指定したオブジェクトだけ生成する |
-| `--lang LANG` | コメントとメッセージの言語。`en`（既定）か `ja`（日本語）。短い形は `-l` |
+| `--out DIR` | Output directory, one file per object. Without it, the result goes to standard output |
+| `--namespace NAME` | Module for the generated classes. Default: `Salesforce`. Pass an empty string for none |
+| `--only A,B` | Generate only the listed objects (API names) |
+| `--lang LANG` | Language of comments and messages: `en` (default) or `ja`. Short form: `-l` |
 
-入力ディレクトリの下にある `objects/<オブジェクト名>/` を探し、`*.object-meta.xml` / `*.field-meta.xml` / `*.validationRule-meta.xml` を読みます。org への接続は不要です。
+The command looks for `objects/<object name>/` under the input directory and reads `*.object-meta.xml`, `*.field-meta.xml` and `*.validationRule-meta.xml`. It does not connect to an org.
 
-## 数式の変換
+## Formula translation
 
-入力規則と数式項目の数式は、次の演算子と 20 個の関数だけ Ruby に訳します。
+Formulas in validation rules and formula fields are translated to Ruby only when they use these operators and 20 functions:
 
-- 演算子: `+ - * / ^`、`= == <> != < <= > >=`、`&& || !`、`&`
-- 関数: `AND` `OR` `NOT` `IF` `CASE` `ISBLANK` `ISNULL` `BLANKVALUE` `ISPICKVAL` `TEXT` `LEN` `CONTAINS` `BEGINS` `ABS` `ROUND` `MIN` `MAX` `TODAY` `NOW` `HYPERLINK`
+- Operators: `+ - * / ^`, `= == <> != < <= > >=`, `&& || !`, `&`
+- Functions: `AND` `OR` `NOT` `IF` `CASE` `ISBLANK` `ISNULL` `BLANKVALUE` `ISPICKVAL` `TEXT` `LEN` `CONTAINS` `BEGINS` `ABS` `ROUND` `MIN` `MAX` `TODAY` `NOW` `HYPERLINK`
 
-それ以外（表にない関数、`Account.Name` のような親をたどる参照、`$User` などのグローバル変数）は訳しません。元の数式と未対応の要素名をコメントに残し、`# TODO: 手で移植する` を出します。生成は止まりません。
+Anything else is not translated: other functions, references through a parent such as `Account.Name`, and global variables such as `$User`. The original formula and the unsupported items are kept as a comment with `# TODO: port this by hand`, and generation continues.
 
-## 制限
+## Limitations
 
-- 生成物は読み物です。生成した model が Salesforce と同じ動作をすることは保証しません
-- 入力は SFDX ソース形式だけです。MDAPI 形式（1 ファイルにまとまった `.object`）と org の describe API には対応していません
-- DB マイグレーションの生成、Salesforce へのデータ読み書き、フロー・トリガー・Apex の変換はしません
-- `attribute :x, :integer` は代入時に 1.5 を 1 に変換するので、小数を代入しても `only_integer` のエラーにはなりません（ActiveModel の仕様）
+- The output is for reading. The generated models are not guaranteed to behave the same as Salesforce
+- The input is SFDX source format only. MDAPI format (a single `.object` file) and the describe API of an org are not supported
+- No database migrations, no reading or writing Salesforce data, no conversion of flows, triggers or Apex
+- `attribute :x, :integer` casts 1.5 to 1 on assignment, so assigning a decimal does not produce an `only_integer` error (this is how ActiveModel works)
 
-変換の規則の一覧は [docs/conversion-rules.md](docs/conversion-rules.md)、受け入れ基準は [docs/requirements.md](docs/requirements.md) にあります。
+The conversion rules are listed in [docs/conversion-rules.md](docs/conversion-rules.md) and the acceptance criteria in [docs/requirements.md](docs/requirements.md) (both in Japanese).
 
-## 開発
+## Development
 
 ```bash
 bundle install
 bundle exec rake test
 ```
 
-## English summary
-
-`meta2model` reads SFDX source files (`*.object-meta.xml`, `*.field-meta.xml`, `*.validationRule-meta.xml`) and generates one ActiveModel class per object.
-
-- Fields become `attribute` declarations; required / length / restricted picklist / Email / Url become `validates`.
-- Validation rules become `validate` methods; formula fields become instance methods.
-- Formulas are translated only when they use the supported operators and 20 functions listed above. Anything else is kept as a comment with a `TODO`, and generation continues.
-- Requires Ruby 3.2+. The generated models need ActiveModel 8.
-- Generated comments and CLI messages are in English by default. Pass `--lang ja` for Japanese.
-
-```bash
-bundle exec exe/meta2model generate force-app --out app/models/salesforce
-```
-
-## ライセンス
+## License
 
 [MIT License](LICENSE.txt)
